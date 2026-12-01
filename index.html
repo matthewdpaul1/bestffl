@@ -1234,8 +1234,8 @@ html, body { max-width: 100%; }
   .tag-link { display: inline-block; padding: 9px 0; }
   .chip { font-size: 13px; }
   .champ-card .ru { font-size: 12.5px; }
-  #draft-board td, #draft26-picks .board td { font-size: 12px; }
-  #draft-board td div, #draft26-picks .board td div { font-size: 12px !important; }
+  #draft-board td { font-size: 12px; }
+  #draft-board td div { font-size: 12px !important; }
   /* charts */
   .js-plotly-plot, #chart-weekly-scores, #chart-mgr-finish, #chart-pos-exp { min-height: 300px; }
   .bkt-t .sd { font-size: 11px; }
@@ -1291,7 +1291,6 @@ html, body { max-width: 100%; }
     <div class="tab" data-page="startsit">Start/Sit</div>
     <div class="tab" data-page="players">Player Ownership</div>
     <div class="tab" data-page="odds26">2026 Odds</div>
-    <div class="tab" data-page="draft26">2026 Draft</div>
     <div class="tab" data-page="matchups26">2026 Matchups</div>
     <button class="tab-theme" id="theme-toggle-m" type="button" aria-label="Switch color theme">☀</button>
   </div>
@@ -1315,12 +1314,13 @@ html, body { max-width: 100%; }
             <option value="total_ppm">Points / Matchup</option>
             <option value="luck">Luck</option>
             <option value="trades">Trades</option>
+            <option value="acquisitions">Moves</option>
             <option value="seasons">Seasons</option>
           </select>
         </label>
       </div>
       <div class="scroll-x">
-        <table id="overview-table" class="cardify" data-keycols="1,7,8,9,10,11,13" data-titlecol="1" data-showsort>
+        <table id="overview-table" class="cardify" data-keycols="1,7,8,9,10,11,14" data-titlecol="1" data-showsort>
           <thead><tr>
             <th>#</th><th>Manager</th>
             <th class="num">Seasons</th>
@@ -1328,7 +1328,7 @@ html, body { max-width: 100%; }
             <th class="num">PO W-L-T</th><th class="num">PO %</th>
             <th class="num">Total W-L-T</th><th class="num">Total %</th>
             <th class="num" title="Points for per matchup (hover a cell for the total)">PF/G</th>
-            <th class="num" title="Points against per matchup (hover a cell for the total)">PA/G</th><th class="num">Luck</th><th class="num" title="Includes 2017-18 counts from ESPN; only trades with player detail are listed">Trades*</th>
+            <th class="num" title="Points against per matchup (hover a cell for the total)">PA/G</th><th class="num">Luck</th><th class="num" title="Includes 2017-18 counts from ESPN; only trades with player detail are listed">Trades*</th><th class="num" title="Add/drop moves (ESPN's Moves count)">Moves</th>
             <th class="num">Champ</th><th class="num">2nd</th><th class="num">3rd</th>
             <th class="num">PO Apps</th><th class="num">Last</th>
           </tr></thead>
@@ -1410,10 +1410,10 @@ html, body { max-width: 100%; }
     <div class="card">
       <h2>Season log</h2>
       <div class="scroll-x">
-        <table id="mgr-seasons" class="cardify" data-keycols="0,2,5,6,8,11" data-titlecol="0">
+        <table id="mgr-seasons" class="cardify" data-keycols="0,2,5,6,8,12" data-titlecol="0">
           <thead><tr><th>Year</th><th>Team Name</th><th>Finish</th>
             <th class="num">Reg W-L-T</th><th class="num">PO W-L-T</th><th class="num">Total W-L-T</th>
-            <th class="num">PF</th><th class="num">PA</th><th class="num">Luck</th><th class="num">Trades</th>
+            <th class="num">PF</th><th class="num">PA</th><th class="num">Luck</th><th class="num">Trades</th><th class="num" title="Add/drop moves (ESPN's Moves count)">Moves</th>
             <th>Draft</th><th>Trade</th><th>Start/Sit</th></tr></thead>
           <tbody></tbody>
         </table>
@@ -1744,10 +1744,6 @@ html, body { max-width: 100%; }
     <div id="odds26-host"></div>
   </div>
 
-  <!-- 2026 DRAFT (real, from new league) -->
-  <div class="page" id="page-draft26">
-    <div id="draft26-picks"></div>
-  </div>
 
   <!-- 2026 MATCHUPS (football-field lineup view) -->
   <div class="page" id="page-matchups26">
@@ -2308,6 +2304,7 @@ function renderOverview() {
       <td class="num" title="${fmtTotalText(r.total_pa)} total PA in ${r.total_games} games (lower is better)">${r.total_games ? fmtWeek(papgOf(r)) : '—'}</td>
       ${luckCell(r.luck)}
       <td class="num">${r.trades}</td>
+      <td class="num">${r.acquisitions}</td>
       <td class="num">${r.championships || 0}</td>
       <td class="num">${r.runner_ups || ''}</td>
       <td class="num">${r.third_places || ''}</td>
@@ -2866,13 +2863,14 @@ function renderStandingsCard(year, s) {
       <td class="num">${fmtTotal(t.total_pa)}</td>
       ${luckCell(t.luck)}
       <td class="num">${t.trades}</td>
+      <td class="num">${t.acquisitions}</td>
     </tr>`).join('');
   return `
     <div class="card"><h2>${s.in_progress ? (s.regular_season_complete ? `Final Regular-Season Standings — Weeks 1-${s.completed_through_week} (playoffs in progress)` : `Standings — through Week ${s.completed_through_week} (season in progress)`) : 'Final Standings'}</h2>
       <div class="scroll-x"><table class="cardify" data-keycols="0,1,5,6"><thead><tr>
         <th>Finish</th><th>Manager</th><th>Team Name</th>
         <th class="num">Reg W-L-T</th><th class="num">PO W-L-T</th><th class="num">Total W-L-T</th>
-        <th class="num">PF</th><th class="num">PA</th><th class="num" title="Regular season: + for wins with a below-median score, − for losses with an above-median score (0.25 to 1.00 each by distance from the median)">Luck</th><th class="num">Trades</th>
+        <th class="num">PF</th><th class="num">PA</th><th class="num" title="Regular season: + for wins with a below-median score, − for losses with an above-median score (0.25 to 1.00 each by distance from the median)">Luck</th><th class="num">Trades</th><th class="num" title="Add/drop moves (ESPN's Moves count)">Moves</th>
       </tr></thead><tbody>${rows}</tbody></table></div>
     </div>
     <div class="card"><h2>Weekly scores <span class="pill neutral">regular season</span></h2><div id="wk-bar" class="wk-bar"></div><div id="chart-weekly-scores" style="height:420px;"></div></div>
@@ -3491,7 +3489,7 @@ function renderManager() {
     <div class="kpi"><div class="label">Titles</div><div class="value">${r.championships}</div><div class="sub">${r.playoff_appearances} playoff trips</div></div>
     <div class="kpi"><div class="label">PF/G</div><div class="value">${fmtNum(r.total_ppm)}</div><div class="sub">PA/G ${r.total_games ? fmtWeek(r.total_pa / r.total_games) : '—'}</div></div>
     <div class="kpi"><div class="label">Luck</div><div class="value ${(r.luck || 0) > 0.004 ? 'bwd-up' : (r.luck || 0) < -0.004 ? 'bwd-dn' : ''}">${fmtLuck(r.luck)}</div><div class="sub">${r.luck_lucky || 0} lucky wins · ${r.luck_unlucky || 0} unlucky losses</div></div>
-    <div class="kpi"><div class="label">Longest win streak</div><div class="value">${A.streaks[oid].longest_win}</div><div class="sub">${r.trades} trades · ${r.acquisitions} adds</div></div>
+    <div class="kpi"><div class="label">Longest win streak</div><div class="value">${A.streaks[oid].longest_win}</div><div class="sub">${r.trades} trades · ${r.acquisitions} moves</div></div>
   `;
   // Grades strip: draft, trade, start/sit
   const dg = A.mgr_draft_summary[oid];
@@ -3539,7 +3537,7 @@ function renderManager() {
       <td class="num">${recordStr(s.reg_w,s.reg_l,s.reg_t)}</td>
       <td class="num">${recordStr(s.po_w,s.po_l,s.po_t)}</td>
       <td class="num">${recordStr(s.total_w,s.total_l,s.total_t)}</td>
-      <td class="num">${fmtTotal(s.total_pf)}</td><td class="num">${fmtTotal(s.total_pa)}</td>${luckCell(s.luck)}<td class="num" data-sort="${s.trades}">${s.trades}${countMark(s.year)}</td>
+      <td class="num">${fmtTotal(s.total_pf)}</td><td class="num">${fmtTotal(s.total_pa)}</td>${luckCell(s.luck)}<td class="num" data-sort="${s.trades}">${s.trades}${countMark(s.year)}</td><td class="num">${s.acquisitions}</td>
       <td>${gradeCell(s.draft_grade)}</td>
       <td>${gradeCell(s.trade_grade)}</td>
       <td>${gradeCell(s.startsit_grade)}</td>
@@ -4478,104 +4476,6 @@ function renderStartSit() {
   }).join('');
 }
 
-// ------------------------------------------------------------------- 2026
-function renderDraft26() {
-  const d = A.draft_2026;
-  const picksHost = document.getElementById('draft26-picks');
-  if (!d.picks || !d.picks.length) {
-    picksHost.innerHTML = `<div class="card"><small class="dim">${d.note || 'Draft picks not yet populated.'}</small></div>`;
-    return;
-  }
-  const teamCount = d.team_count || d.draft_order.length;
-  const rounds = Math.max(...d.picks.map(p => p.round));
-  const slotOrder = d.draft_order.slice().sort((a,b)=>a.slot-b.slot);
-  const bySlotRound = {};
-  d.picks.forEach(p => {
-    if (p.canonical_slot != null) {
-      bySlotRound[p.canonical_slot + '-' + p.round] = p;
-    }
-  });
-  const early = (A.draft_early || {})['2026'];
-  const earlyMgr = early ? early.managers : {};
-  const mgrByName = {};
-  Object.values(earlyMgr).forEach(m => { mgrByName[m.manager] = m; });
-  const gradeLetterCls = g => g ? 'gcell-' + g[0] : '';
-  let html = '<div class="card"><h2>2026 Draft Board</h2>';
-  if (early) {
-    html += `<div style="margin:4px 0 8px; display:flex; flex-wrap:wrap; gap:6px 8px; align-items:center;"><span class="pill po" style="white-space:normal;">${early.label}</span>
-      <small class="dim">🩹 missed games · ⚠ started and underperformed</small></div>`;
-  }
-  html += '<div class="scroll-x board-wrap" style="margin-top:10px;"><table class="no-sort board" style="border-collapse:collapse; background:var(--bg); min-width:1100px;"><thead><tr>';
-  html += '<th style="background:var(--surface); padding:6px 4px;">R</th>';
-  slotOrder.forEach(s => html += `<th style="background:var(--surface-2); padding:8px; font-size:12px; text-align:center; font-weight:600;">${s.name}</th>`);
-  html += '</tr>';
-  if (early) {
-    html += '<tr class="dg-row"><th style="background:var(--surface); padding:4px; font-size:10px; color:var(--muted);">' + (early.regular_season_complete ? 'Reg-season' : 'Early') + '<br>grade</th>';
-    slotOrder.forEach(s => {
-      const DG26 = (A.draft_grade_by_season || {})['2026'];
-      html += draftGradeTh(draftGradeOf(DG26, s.owner_id, s.name) || mgrByName[s.name]);
-    });
-    html += '</tr>';
-  }
-  html += '</thead><tbody>';
-  const FIRST_ROUNDS = 6; let firstHtml = null;  // rounds painted up front; the rest follow the first frame
-  for (let r = 1; r <= rounds; r++) {
-    if (r === FIRST_ROUNDS + 1) { firstHtml = html; html = ''; }
-    html += `<tr><td style="background:var(--surface); padding:5px; text-align:center; color:var(--muted); font-size:11px; font-weight:600;">R${r}</td>`;
-    slotOrder.forEach(s => {
-      const pick = bySlotRound[s.slot + '-' + r];
-      if (!pick) { html += '<td></td>'; return; }
-      const color = POS_COLOR[pick.position] || '#2a2f3a';
-      const g = pick.early_grade;
-      const bustIcon = pick.early_bust_type === 'injury' ? ' 🩹' : (pick.early_bust_type === 'bust' || pick.early_bust_type === 'mixed' ? ' ⚠' : '');
-      const tip = g ? `${pick.player} — through Week ${pick.early_through_week}: ${fmtTotalText(pick.early_points)} pts vs ${fmtTotalText(pick.early_expected)} expected (${pick.early_vs_exp>=0?'+':''}${fmtTotalText(pick.early_vs_exp)}, z ${fmtFixed(pick.early_z, 2)}). Games played ${pick.games_played}/${pick.early_through_week}; started ${pick.weeks_started} of ${pick.weeks_held} weeks held by drafter (${fmtTotalText(pick.points_while_started)} pts while started).${pick.early_bust_type ? ' Tag: ' + pick.early_bust_type : ''}` : '';
-      html += `<td class="${gradeLetterCls(g)}" title="${tip.replace(/"/g,'&quot;')}" style="background:${color}33; border:1px solid var(--bg); border-left:3px solid ${color}; padding:5px 7px; vertical-align:top; line-height:1.2; min-width:120px;">
-        <div style="font-size:10px; color:var(--muted);">${pick.overall}. R${pick.round}.${pick.round_pick} · ${pick.position||'?'}</div>
-        <div style="font-weight:700; font-size:12px;">${pick.player}</div>
-        <div style="font-size:10px; color:var(--muted);">${pick.pro_team||''}</div>
-        ${g ? `<div style="margin-top:3px; display:flex; justify-content:space-between; align-items:center;">${gradeSpan(g)}<span style="font-size:10px; color:var(--text-2);">${fmtTotal(pick.early_points)} pts${bustIcon}</span></div>` : ''}
-      </td>`;
-    });
-    html += '</tr>';
-  }
-  let restRows = '';
-  if (firstHtml !== null) { restRows = html; html = firstHtml; }
-  html += '</tbody></table></div></div>';
-  const boardEnd = html.length;
-  if (early) {
-    const rows = Object.values(earlyMgr).sort((a,b)=>b.pct_over_expected-a.pct_over_expected);
-    html += `<div class="card"><h2>2026 Draft Grade by Manager <span class="pill po" style="margin-left:6px;">${early.label}</span></h2>
-      <div class="scroll-x" style="margin-top:10px;"><table><thead><tr>
-        <th>#</th><th>Manager</th><th class="num">Picks</th><th class="num">Pts (Wk 1-${early.through_week})</th><th class="num">Expected</th>
-        <th class="num">Surplus</th><th class="num">% vs Exp</th><th class="num">Pts Started</th><th class="num">Started Share</th><th>Grade</th>
-      </tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${r.manager}</td><td class="num">${r.picks}</td>
-        <td class="num">${fmtTotal(r.points)}</td><td class="num">${fmtTotal(r.expected)}</td>
-        <td class="num"><b>${r.surplus>=0?'+':''}${fmtTotal(r.surplus)}</b></td>
-        <td class="num"><b>${r.pct_over_expected>=0?'+':''}${fmtFixed(r.pct_over_expected, 1)}%</b></td>
-        <td class="num">${fmtTotal(r.points_started)}</td><td class="num">${fmtFixed(r.started_share*100, 0)}%</td>
-        <td>${gradeSpan(r.grade)}</td></tr>`).join('')}</tbody></table></div></div>`;
-    const pr = (p,i) => `<tr><td>${i+1}</td><td>${p.overall}</td><td><b>${p.player}</b></td><td>${posBadge(p.position)}</td><td>${p.manager||''}</td>
-      <td class="num">${fmtTotal(p.early_points)}</td><td class="num">${fmtTotal(p.early_expected)}</td>
-      <td class="num">${p.early_z>=0?'+':''}${fmtFixed(p.early_z, 2)}</td><td>${statusBadge(p.early_bust_type)}</td><td>${gradeSpan(p.early_grade)}</td></tr>`;
-    const hd = '<tr><th>#</th><th>Pick</th><th>Player</th><th>Pos</th><th>Manager</th><th class="num">Pts</th><th class="num">Exp</th><th class="num">z</th><th>Tag</th><th>Grade</th></tr>';
-    html += `<div class="card"><h2>Best &amp; Worst 2026 Picks${early.regular_season_complete ? '' : ' So Far'} <span class="pill po" style="margin-left:6px;">${early.label}</span></h2>
-      <h3>Best</h3><div class="scroll-x"><table data-topn="10"><thead>${hd}</thead><tbody>${early.best.map(pr).join('')}</tbody></table></div>
-      <h3 style="margin-top:14px;">Worst</h3><div class="scroll-x"><table data-topn="10"><thead>${hd}</thead><tbody>${early.worst.map(pr).join('')}</tbody></table></div>
-    </div>`;
-  }
-  const rest = html.slice(boardEnd);
-  picksHost.innerHTML = html.slice(0, boardEnd);
-  requestAnimationFrame(() => pinDraftGradeRow(picksHost));
-  const token = picksHost._renderToken = {};
-  if (restRows || rest) afterPaint(() => {
-    if (picksHost._renderToken !== token) return;
-    if (restRows) picksHost.querySelector('table.board tbody').insertAdjacentHTML('beforeend', restRows);
-    if (rest) picksHost.insertAdjacentHTML('beforeend', rest);
-    requestAnimationFrame(() => pinDraftGradeRow(picksHost));
-  });
-}
-
-
 // ------------------------------------------------------------------- 2026 ODDS
 function renderOdds26() {
   const host = document.getElementById('odds26-host');
@@ -5121,7 +5021,7 @@ function renderMatchups26() {
 const TAB_RENDER = {
   overview: () => { renderChampBanner(); renderOverview(); }, seasons: () => renderSeasons(), h2h: () => renderH2H(),
   manager: () => renderManager(), records: () => renderRecords(), draft: () => renderDraft(), trades: () => renderTrades(),
-  startsit: () => renderStartSit(), players: () => renderPlayers(), odds26: () => renderOdds26(), draft26: () => renderDraft26(),
+  startsit: () => renderStartSit(), players: () => renderPlayers(), odds26: () => renderOdds26(),
   matchups26: () => renderMatchups26(),
 };
 const DIRTY = new Set(Object.keys(TAB_RENDER));
@@ -5172,8 +5072,9 @@ const PLAYER_SLUG = {}, SLUG_PLAYER = {};
   });
 })();
 const TAB_SLUG = {overview: 'overview', seasons: 'seasons', h2h: 'h2h', manager: 'manager', records: 'records', draft: 'draft',
-  trades: 'trades', startsit: 'startsit', players: 'ownership', odds26: 'odds-2026', draft26: 'draft-2026', matchups26: 'matchups-2026'};
+  trades: 'trades', startsit: 'startsit', players: 'ownership', odds26: 'odds-2026', matchups26: 'matchups-2026'};
 const SLUG_TAB = Object.fromEntries(Object.entries(TAB_SLUG).map(([k, v]) => [v, k]));
+SLUG_TAB['draft-2026'] = 'draft';  // old 2026 Draft tab links land on the Draft tab
 let ROUTING = false;           // true while the router itself is applying a URL
 function activeTab() { const t = document.querySelector('.tab.active'); return t ? t.dataset.page : 'overview'; }
 function showTab(page) {
